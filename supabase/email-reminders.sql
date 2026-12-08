@@ -23,6 +23,8 @@ create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
 -- Store the project URL and Supabase secret API key in Vault.
+-- IMPORTANT: Never commit a real API key into this public repository.
+-- If the secret already exists, update it using vault.update_secret; do not create duplicates.
 -- Replace the placeholder below with your Supabase SECRET key (sb_secret_...).
 -- Do not use your sb_publishable_... key here.
 select vault.create_secret(
@@ -31,7 +33,7 @@ select vault.create_secret(
 );
 
 select vault.create_secret(
-  '--',
+  'REPLACE_WITH_SUPABASE_SECRET_KEY',
   'career_os_scheduler_secret'
 );
 
