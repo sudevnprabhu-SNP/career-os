@@ -141,7 +141,7 @@ function renderCourseProgress(){
  const cp=data.courseProgress||(data.courseProgress={completedLessons:['9-0','9-1'],completedAssignments:[]});
  const done=new Set(cp.completedLessons||[]),assignDone=new Set(cp.completedAssignments||[]);
  let allLessons=0,doneLessons=0,remainingMinutes=0;
- const lessonMinutes=value=>{const m=String(value).match(/(\\d+)m/),s=String(value).match(/(\\d+)s/);return Number(m?.[1]||0)+Number(s?.[1]||0)/60};
+ const lessonMinutes=value=>{const m=String(value).match(/(\d+)m/),s=String(value).match(/(\d+)s/);return Number(m?.[1]||0)+Number(s?.[1]||0)/60};
  courseModules.forEach(m=>m.lessons.forEach((l,i)=>{allLessons++;if(done.has(m.n+'-'+i))doneLessons++;else remainingMinutes+=lessonMinutes(l[1])}));
  const assignments=courseModules.filter(m=>m.assignment);
  const assignmentDone=assignments.filter(m=>assignDone.has(String(m.n))).length;
