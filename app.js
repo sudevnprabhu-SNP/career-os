@@ -122,21 +122,21 @@ const courseModules=[
 {n:10,title:'Exploratory Data Analysis (EDA)',duration:83,lessons:[['EDA 1','55m'],['EDA 2 · Transformation & Feature Engineering','29m']]},
 {n:11,title:'Data Preprocessing',duration:90,lessons:[['Data wrangling · File handling','46m'],['Data Preprocessing','44m']]},
 {n:12,title:'Statistics',duration:196,lessons:[['Descriptive statistics','39m'],['Inferential statistics','40m'],['Probability','46m'],['Hypothesis Testing 1','35m'],['Hypothesis test case study · Python','14m'],['Type I & Type II errors','22m']],assignment:'Assignment 3'},
-{n:13,title:'ML Concepts & Types',duration:39,lessons:[['ML Concepts & Types','39m']]},
+{n:13,title:'ML Concepts & Types',duration:39.033333333,lessons:[['ML Concepts & Types','39m']]},
 {n:14,title:'Simple Linear Regression',duration:75,lessons:[['Linear regression concept · Python OLS','50m'],['Simple Linear Regression 1','26m']]},
 {n:15,title:'Multiple Linear Regression',duration:90,lessons:[['MLR · Evaluation techniques','33m'],['Multiple Linear Regression using Python','43m'],['Non-linear polynomial regression','14m']]},
 {n:16,title:'Logistic Regression',duration:125,lessons:[['Logistic Regression concept','52m'],['Logistic case study · Claimant','30m'],['Logistic Regression · Python churn','44m']]},
 {n:17,title:'Decision Tree',duration:119,lessons:[['Decision Tree concept','43m'],['Decision Tree · Gini & Python implementation','56m'],['Decision Tree case study · Mushroom','20m']]},
 {n:18,title:'Random Forest',duration:98,lessons:[['Random Forest concept','30m'],['Random Forest mathematics','19m'],['Random Forest · Red wine Python case study','50m']]},
 {n:19,title:'Boosting & Stacking',duration:62,lessons:[['AdaBoost','22m'],['Gradient Boosting','12m'],['Stacking Ensemble','28m']]},
-{n:20,title:'K-Nearest Neighbours (KNN)',duration:54,lessons:[['KNN case study · Diabetic','24m'],['KNN concept · Python','31m']],assignment:'Assignment 4'},
-{n:21,title:'Naive Bayes',duration:47.68,lessons:[['Naive Bayes','27m'],['Naive Bayes · Titanic Python case study','20m']],assignment:'Assignment 5'},
+{n:20,title:'K-Nearest Neighbours (KNN)',duration:54.383333333,lessons:[['KNN case study · Diabetic','24m'],['KNN concept · Python','31m']],assignment:'Assignment 4'},
+{n:21,title:'Naive Bayes',duration:47.683333333,lessons:[['Naive Bayes','27m'],['Naive Bayes · Titanic Python case study','20m']],assignment:'Assignment 5'},
 {n:22,title:'Unsupervised Learning · K-Means',duration:150,lessons:[['Unsupervised ML · Clustering','29m'],['K-Means algorithm','28m'],['K-Means · Python implementation','21m'],['Hierarchical clustering','19m'],['Hierarchical clustering · Customer segmentation','12m'],['PCA concept & case study','43m']],assignment:'Assignment 6'},
-{n:23,title:'Model Evaluation & Tuning',duration:44.43,lessons:[['Cross-validation techniques','44m']]},
+{n:23,title:'Model Evaluation & Tuning',duration:44.433333333,lessons:[['Cross-validation techniques','44m']]},
 {n:24,title:'Natural Language Processing (NLP)',duration:123,lessons:[['NLP concepts · Tokenisation','30m'],['NLP · Lemmatization & stemming','28m'],['NLP case study · Stemming vs lemmatization','22m'],['TF-IDF NLP case study','30m'],['NLP · Naive Bayes email spam','15m']]},
 {n:25,title:'Time-Series Forecasting',duration:205,lessons:[['Time-series concepts','38m'],['Time-series visualisation & preprocessing','41m'],['Time-series stationarity','38m'],['ACF & PACF','27m'],['ARIMA model','39m'],['SARIMA forecasting','23m']]},
 {n:26,title:'Capstone Project · Cardiac Diagnosis',duration:63,lessons:[['Cardiac Diagnosis · Part 1','36m'],['Cardiac Diagnosis · Part 2','27m']],assignment:'Assignment 7'},
-{n:27,title:'Model Deployment',duration:28.48,lessons:[['Model Deployment','28m']]}
+{n:27,title:'Model Deployment',duration:28.483333333,lessons:[['Model Deployment','28m']]}
 ];
 function renderCourseProgress(){
  const cp=data.courseProgress||(data.courseProgress={});
