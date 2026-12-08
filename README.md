@@ -55,10 +55,10 @@ The scheduler checks saved user preferences every minute, sends only when an ema
 2. In GitHub, open **Settings → Secrets and variables → Actions → New repository secret**.
 3. Add `SUPABASE_ACCESS_TOKEN` (the token from Supabase) and `SUPABASE_PROJECT_REF` (the project reference, `ectlwmnpivhwecfpzpbb`).
 4. Open the repository **Actions → Deploy Supabase Email Function → Run workflow**. The workflow deploys the function from `supabase/functions/career-os-email-scheduler/index.ts`.
-5. In Supabase **Edge Functions → Secrets**, add:
+8. In Supabase **Edge Functions → Secrets**, add:
    - `RESEND_API_KEY`: your Resend sending API key
    - `CAREER_OS_EMAIL_FROM`: `Career OS <onboarding@resend.dev>` for testing to your Resend account email, or a sender address on your verified domain
 6. Run `supabase/email-reminders.sql` in the Supabase SQL Editor after replacing the Supabase secret-key placeholder with the project's **secret** API key (not the publishable key).
-7. In Career OS → Settings, turn on the Daily email reminder and/or Weekly report toggles and save.
+10. In Career OS → Settings, turn on the Daily email reminder and/or Weekly report toggles and save.
 
 Resend's test sender only delivers to the address associated with the Resend account. To send to a different address, verify a domain with Resend and use a sender address on that domain.
