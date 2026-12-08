@@ -18,17 +18,19 @@ Personal Career and Learning Management Dashboard.
 4. Site URL: https://sudevnprabhu-SNP.github.io/career-os/
 
 ## Current limitations
-This first deployed version stores data in this browser using localStorage. It does not yet sync across devices and email reminders are not active. Reminder preferences are stored locally only.
+This version now supports Supabase email/password authentication and per-user cloud snapshots in `public.career_os_data`. Browser localStorage remains as a local cache. Email reminders are not active yet.
 
 ## Supabase and email integration (next phase)
-- Ensure each user-owned table has RLS enabled and policies restrict rows to `auth.uid() = user_id`.
-- Configure Auth redirect URLs for the GitHub Pages domain.
-- Use only the Supabase project URL and publishable/anon key in browser code, after RLS review.
-- Use server-side Edge Function secrets for the email provider API key. Never expose service-role or email API keys in frontend code.
-- Implement authenticated CRUD, import/migration from local JSON, scheduled daily reminders and weekly reports.
+- Run `supabase/schema.sql` in the Supabase SQL Editor. This adds a dedicated JSON snapshot table and leaves the earlier normalized tables intact.
+- In Supabase **Authentication → URL Configuration**, set the Site URL to `https://sudevnprabhu-snp.github.io/career-os/` and add that URL to Redirect URLs.
+- The client uses the project URL and publishable key. The publishable key is public by design; access is constrained by the table's RLS policies.
+- Use server-side Edge Function secrets for the email provider API key. Never expose service-role/secret or email API keys in frontend code.
+- Implement scheduled daily reminders and weekly reports in the next phase.
 
 ## Files
 - `index.html`: app views
 - `style.css`: responsive styling
-- `app.js`: app logic and local data persistence
+- `app.js`: app logic, local cache and Supabase auth/cloud sync
+- `supabase-config.js`: project URL and public publishable key
+- `supabase/schema.sql`: private per-user JSON snapshot table and RLS policies
 - `.github/workflows/pages.yml`: GitHub Pages deployment
