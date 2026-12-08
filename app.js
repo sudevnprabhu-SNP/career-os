@@ -85,7 +85,7 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function monday(){let d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);d.setHours(0,0,0,0);return d}
 function inWeek(s){return new Date(s+'T12:00:00')>=monday()&&new Date(s+'T12:00:00')<=new Date()}
 function ws(){return data.sessions.filter(s=>inWeek(s.date))}
-function go(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+p));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===p));document.getElementById('pageTitle').textContent=p[0].toUpperCase()+p.slice(1)}
+function go(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+p));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===p));document.getElementById('pageTitle').textContent=p==='skills'?'Career Main':p[0].toUpperCase()+p.slice(1)}
 document.getElementById('nav').onclick=e=>{let b=e.target.closest('[data-page]');if(b)go(b.dataset.page)};document.addEventListener('click',e=>{let b=e.target.closest('[data-goto]');if(b)go(b.dataset.goto)});
 function taskHTML(t){return '<div class="task-row '+(t.done?'done':'')+'"><input class="task-check" type="checkbox" data-task="'+t.id+'" '+(t.done?'checked':'')+'><div class="task-info"><b>'+esc(t.title)+'</b><small>'+esc(t.category)+' · '+esc(t.date)+'</small></div><span class="priority '+esc(t.priority)+'">'+esc(t.priority)+'</span></div>'}
 function chart(){let days=Array.from({length:7},(_,i)=>offset(i-6)),vals=days.map(d=>data.sessions.filter(s=>s.date===d).reduce((a,s)=>a+Number(s.duration),0)),max=Math.max(60,...vals);document.getElementById('weekChart').innerHTML=days.map((d,i)=>'<div class="bar-col"><div class="bar '+(d===today()?'today':'')+'" style="height:'+Math.max(3,vals[i]/max*100)+'%" title="'+vals[i]+' min"></div><small>'+new Date(d+'T12:00:00').toLocaleDateString('en',{weekday:'short'})+'</small></div>').join('')}
@@ -138,8 +138,10 @@ const courseModules=[
 {n:27,title:'Model Deployment',duration:28.48,lessons:[['Model Deployment','28m']]}
 ];
 function renderCourseProgress(){
- const cp=data.courseProgress||(data.courseProgress={completedLessons:['9-0','9-1'],completedAssignments:[]});
- const done=new Set(cp.completedLessons||[]),assignDone=new Set(cp.completedAssignments||[]);
+ const cp=data.courseProgress||(data.courseProgress={});
+ cp.completedLessons=Array.isArray(cp.completedLessons)?cp.completedLessons:[...seed.courseProgress.completedLessons];
+ cp.completedAssignments=Array.isArray(cp.completedAssignments)?cp.completedAssignments:[];
+ const done=new Set(cp.completedLessons),assignDone=new Set(cp.completedAssignments);
  let allLessons=0,doneLessons=0,remainingMinutes=0;
  const lessonMinutes=value=>{const m=String(value).match(/(\d+)m/),s=String(value).match(/(\d+)s/);return Number(m?.[1]||0)+Number(s?.[1]||0)/60};
  courseModules.forEach(m=>m.lessons.forEach((l,i)=>{allLessons++;if(done.has(m.n+'-'+i))doneLessons++;else remainingMinutes+=lessonMinutes(l[1])}));
