@@ -44,7 +44,7 @@ async function syncCloudSession(session){
    const {error:insertError}=await supabaseClient.from('career_os_data').upsert({user_id:cloudUser.id,data:data,updated_at:new Date().toISOString()},{onConflict:'user_id'});
    if(insertError){setCloudStatus('Cloud save failed — '+insertError.message);return}
  }
- cloudReady=true;setCloudStatus('Synced · '+cloudUser.email);
+ cloudReady=true;if(row?.data&&typeof row.data==='object')scheduleCloudSave();setCloudStatus('Synced · '+cloudUser.email);
 }
 async function initSupabase(){
  const cfg=window.CAREER_OS_CONFIG;
