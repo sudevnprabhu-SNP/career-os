@@ -134,26 +134,28 @@ Deno.serve(async (req) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const secretKeyEnv = Deno.env.get("SUPABASE_SECRET_KEYS");
-  const legacySecret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  let secretKey = legacySecret ?? "";
+  let secretKeys: Record<string, string> = {};
   if (secretKeyEnv) {
     try {
-      const parsed = JSON.parse(secretKeyEnv);
-      secretKey = parsed.default ?? secretKey;
+      secretKeys = JSON.parse(secretKeyEnv);
     } catch {
       return json({ error: "Supabase secret-key environment variable is malformed." }, 500);
     }
   }
+
+  // Use a dedicated named secret key for scheduler requests and admin DB access.
+  // Create this key in Settings -> API Keys with the name "career_os_scheduler".
+  const schedulerKey = secretKeys.career_os_scheduler ?? "";
   const suppliedKey = req.headers.get("apikey") ?? "";
-  if (!supabaseUrl || !secretKey || !suppliedKey || suppliedKey !== secretKey) {
-    return json({ error: "Unauthorized scheduler request." }, 401);
+  if (!supabaseUrl || !schedulerKey || !suppliedKey || suppliedKey !== schedulerKey) {
+    return json({ error: "Unauthorized scheduler request: missing or invalid career_os_scheduler API key." }, 401);
   }
 
   const resendKey = Deno.env.get("RESEND_API_KEY");
   const sender = Deno.env.get("CAREER_OS_EMAIL_FROM");
   if (!resendKey || !sender) return json({ error: "Email provider secrets are not configured." }, 500);
 
-  const admin = createClient(supabaseUrl, secretKey, {
+  const admin = createClient(supabaseUrl, schedulerKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
