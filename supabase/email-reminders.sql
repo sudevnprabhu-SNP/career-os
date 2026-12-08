@@ -31,7 +31,7 @@ select vault.create_secret(
 );
 
 select vault.create_secret(
-  'REPLACE_WITH_SUPABASE_SECRET_KEY',
+  'sb_secret_tFqMBHF_Ye0gPr32KmzWZA_QzMhF2N7',
   'career_os_scheduler_secret'
 );
 
