@@ -110,7 +110,7 @@ const road=[['DEC 2026 – JAN 2027','Python, data handling & research workflow'
 function roadmap(){roadmapList.innerHTML=road.map(r=>'<article class="roadmap-card"><div class="month">'+r[0]+'</div><div><h3>'+r[1]+'</h3><p>'+r[2]+'</p></div><small>'+r[3]+'</small></article>').join('')}
 const levels={'Not started':0,'Learning':25,'Practicing':50,'Working proficiency':75,'Proficient':100};
 function skills(){
- const groups=[...new Set(data.skills.map(s=>s.group||skillGroup(s.name)))];
+ const groups=[...new Set(data.skills.map(s=>s.group||skillGroup(s.name)))].sort();
  skillList.innerHTML=groups.map(g=>'<div class="skill-group"><h3>'+esc(g)+'</h3>'+data.skills.filter(s=>(s.group||skillGroup(s.name))===g).map(s=>'<div class="skill-row"><div><b>'+esc(s.name)+'</b><small>'+esc(s.evidence)+'</small></div><span class="level">'+esc(s.level)+'</span><div class="skill-meter"><span style="width:'+(levels[s.level]||0)+'%"></span></div></div>').join('')+'</div>').join('');
 }
 addSkillBtn.onclick=()=>skillDialog.showModal();skillForm.onsubmit=e=>{e.preventDefault();data.skills.push({name:newSkillName.value,level:newSkillLevel.value,evidence:newSkillEvidence.value});skillDialog.close();e.target.reset();save()};
