@@ -51,11 +51,12 @@ function localClock(timezone: string, now: Date) {
   };
 }
 
-function dueWithinFiveMinutes(nowMinute: number, target?: string) {
+function dueAtOrAfterTime(nowMinute: number, target?: string) {
   if (!target || !/^([01]\d|2[0-3]):[0-5]\d$/.test(target)) return false;
   const [h, m] = target.split(":").map(Number);
-  const delta = nowMinute - (h * 60 + m);
-  return delta >= 0 && delta < 5;
+  // Catch up later on the same local date if the scheduler was unavailable at the exact time.
+  // The per-user/type/date delivery log below guarantees no duplicate daily send.
+  return nowMinute >= (h * 60 + m);
 }
 
 function weekStart(date: string) {
@@ -92,8 +93,9 @@ async function deliverOnce(
   textBody: string,
   htmlBody: string,
 ) {
-  // A unique key per user/type/local date prevents duplicate sends from overlapping cron runs.
-  const { data: claimed, error: claimError } = await admin
+  // One row per user/type/local date. Existing failed rows are eligible for retry.
+  let deliveryId: string | null = null;
+  const { data: inserted, error: insertError } = await admin
     .from("career_os_email_log")
     .insert({
       user_id: userId,
@@ -105,9 +107,34 @@ async function deliverOnce(
     .select("id")
     .maybeSingle();
 
-  if (claimError?.code === "23505") return "already_sent_or_claimed";
-  if (claimError) throw claimError;
-  if (!claimed?.id) return "not_claimed";
+  if (insertError?.code === "23505") {
+    const { data: existing, error: lookupError } = await admin
+      .from("career_os_email_log")
+      .select("id,status,created_at")
+      .eq("user_id", userId)
+      .eq("reminder_type", type)
+      .eq("local_date", localDate)
+      .maybeSingle();
+    if (lookupError) throw lookupError;
+    if (!existing?.id) return "not_claimed";
+    if (existing.status === "sent" || existing.status === "processing") return "already_sent_or_claimed";
+
+    // Retry a previously failed delivery by atomically reclaiming its failed row.
+    const { data: reclaimed, error: reclaimError } = await admin
+      .from("career_os_email_log")
+      .update({ status: "processing", recipient, last_error: null })
+      .eq("id", existing.id)
+      .eq("status", "failed")
+      .select("id")
+      .maybeSingle();
+    if (reclaimError) throw reclaimError;
+    if (!reclaimed?.id) return "already_sent_or_claimed";
+    deliveryId = reclaimed.id;
+  } else {
+    if (insertError) throw insertError;
+    if (!inserted?.id) return "not_claimed";
+    deliveryId = inserted.id;
+  }
 
   try {
     const providerId = await sendEmail(recipient, subject, textBody, htmlBody);
@@ -116,14 +143,14 @@ async function deliverOnce(
       provider_message_id: providerId || null,
       sent_at: new Date().toISOString(),
       last_error: null,
-    }).eq("id", claimed.id);
+    }).eq("id", deliveryId);
     if (error) throw error;
     return "sent";
   } catch (error) {
     await admin.from("career_os_email_log").update({
       status: "failed",
       last_error: String(error).slice(0, 1000),
-    }).eq("id", claimed.id);
+    }).eq("id", deliveryId);
     throw error;
   }
 }
@@ -204,7 +231,7 @@ Deno.serve(async (req) => {
       const goal = Number(snapshot.goal ?? 90);
       const todayMinutes = sessions.filter((s) => s.date === clock.date).reduce((sum, s) => sum + Number(s.duration ?? 0), 0);
 
-      if (settings.dailyReminder === true && dueWithinFiveMinutes(clock.minuteOfDay, settings.reminderTime || "20:30")) {
+      if (settings.dailyReminder === true && dueAtOrAfterTime(clock.minuteOfDay, settings.reminderTime || "20:30")) {
         const subject = "Your Career OS daily check-in";
         const textBody = [
           "Your daily Career OS check-in",
@@ -225,7 +252,7 @@ Deno.serve(async (req) => {
       }
 
       const weeklyDay = Number(settings.reportDay ?? 1);
-      if (settings.weeklyReport === true && clock.weekday === weeklyDay && dueWithinFiveMinutes(clock.minuteOfDay, settings.reportTime || "18:00")) {
+      if (settings.weeklyReport === true && clock.weekday === weeklyDay && dueAtOrAfterTime(clock.minuteOfDay, settings.reportTime || "18:00")) {
         const start = weekStart(clock.date);
         const weekSessions = sessions.filter((s) => typeof s.date === "string" && s.date >= start && s.date <= clock.date);
         const weekMinutes = weekSessions.reduce((sum, s) => sum + Number(s.duration ?? 0), 0);
