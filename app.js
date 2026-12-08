@@ -1,7 +1,51 @@
 const KEY='career-os-v1',today=()=>new Date().toISOString().slice(0,10),offset=n=>{let d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)},mins=n=>Math.floor(n/60)+'h '+(n%60)+'m',clone=o=>JSON.parse(JSON.stringify(o));
 const seed={tasks:[{id:1,title:'IIT Hyderabad SAR flood mapping work block',category:'Project',date:today(),priority:'High',done:false},{id:2,title:'Practice Python data analysis',category:'Learning',date:today(),priority:'Medium',done:false},{id:3,title:'Review one Earth observation paper',category:'Research',date:today(),priority:'Low',done:false}],sessions:[],goal:90,course:{hours:0,minutes:0},settings:{timezone:'Asia/Kolkata',dailyReminder:false,reminderTime:'20:30',weeklyReport:false,reportDay:'1',reportTime:'18:00'},skills:[{name:'Python',level:'Practicing',evidence:'NumPy, Pandas; write reusable scripts'},{name:'NumPy & Pandas',level:'Practicing',evidence:'Data cleaning and analysis exercises'},{name:'GeoPandas & Shapely',level:'Learning',evidence:'Spatial joins and vector operations'},{name:'Rasterio & GDAL',level:'Learning',evidence:'Raster IO, reprojection, masking'},{name:'Google Earth Engine',level:'Not started',evidence:'Reproducible Sentinel-2 workflow'},{name:'Sentinel-1 SAR / SNAP',level:'Practicing',evidence:'Pre/post-event flood mapping'},{name:'QGIS',level:'Working proficiency',evidence:'Cartography and spatial analysis'},{name:'Machine learning',level:'Not started',evidence:'Start with scikit-learn baselines'},{name:'SQL / PostGIS',level:'Not started',evidence:'Queries and spatial indexes'}],projects:[{name:'IIT Hyderabad · SAR Flood Mapping',focus:'Sentinel-1 SAR · flood extent and damage analysis',status:'In progress',next:'Document workflow, validation and limitations'},{name:'Anantapur Sentinel-2 NDVI Assessment',focus:'Sentinel-2 · NDVI · mandal-level analysis',status:'Completed',next:'Publish methods, maps and reproducible code'},{name:'Jaipur SAR Urban Expansion',focus:'SAR remote sensing · urban change',status:'In progress',next:'Finish change detection and accuracy discussion'},{name:'Cyclone Rainfall & Flood Analysis',focus:'INSAT · IMERG · SAR',status:'Review',next:'Compare evidence against official records'},{name:'GeoAI Flood Susceptibility',focus:'Machine learning · geospatial features',status:'Planned',next:'Define study area and labelled dataset'},{name:'Geospatial Monitoring Dashboard',focus:'Streamlit · maps · time series',status:'Planned',next:'Define core user workflow'}]};
 let data=(()=>{try{return {...clone(seed),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return clone(seed)}})();
-function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+let supabaseClient=null,cloudUser=null,cloudReady=false,cloudSaveTimer=null;
+function setCloudStatus(message){const el=document.getElementById('syncState');if(el)el.textContent=message;const panel=document.getElementById('cloudStatus');if(panel)panel.textContent='● '+message}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render();scheduleCloudSave()}
+function scheduleCloudSave(){if(!supabaseClient||!cloudUser||!cloudReady)return;clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(async()=>{setCloudStatus('Saving to cloud…');const {error}=await supabaseClient.from('career_os_data').upsert({user_id:cloudUser.id,data:data,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error){setCloudStatus('Cloud save failed — '+error.message);return}setCloudStatus('Synced · '+cloudUser.email)},700)}
+async function syncCloudSession(session){
+ cloudReady=false;cloudUser=session?.user||null;
+ const btn=document.getElementById('authBtn');
+ if(!cloudUser){if(btn)btn.textContent='Sign in to sync';setCloudStatus('Local mode · not signed in');return}
+ if(btn)btn.textContent='Sign out';
+ setCloudStatus('Loading cloud data…');
+ const {data:row,error}=await supabaseClient.from('career_os_data').select('data').eq('user_id',cloudUser.id).maybeSingle();
+ if(error){setCloudStatus('Cloud setup needed — run supabase/schema.sql');cloudReady=false;return}
+ if(row?.data&&typeof row.data==='object'){
+   data={...clone(seed),...row.data};localStorage.setItem(KEY,JSON.stringify(data));render();
+ }else{
+   const {error:insertError}=await supabaseClient.from('career_os_data').upsert({user_id:cloudUser.id,data:data,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+   if(insertError){setCloudStatus('Cloud save failed — '+insertError.message);return}
+ }
+ cloudReady=true;setCloudStatus('Synced · '+cloudUser.email);
+}
+async function initSupabase(){
+ const cfg=window.CAREER_OS_CONFIG;
+ if(!cfg?.url||!cfg?.publishableKey||!window.supabase?.createClient){setCloudStatus('Local mode · Supabase client unavailable');return}
+ supabaseClient=window.supabase.createClient(cfg.url,cfg.publishableKey);
+ document.getElementById('authBtn').onclick=async()=>{if(cloudUser){const {error}=await supabaseClient.auth.signOut();if(error)setCloudStatus('Sign-out failed — '+error.message)}else{document.getElementById('authMessage').textContent='';document.getElementById('authDialog').showModal()}};
+ document.getElementById('authClose').onclick=()=>document.getElementById('authDialog').close();
+ document.getElementById('authMode').onchange=()=>{document.getElementById('authPassword').autocomplete=document.getElementById('authMode').value==='signup'?'new-password':'current-password'};
+ document.getElementById('authForm').onsubmit=async e=>{
+  e.preventDefault();const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value,mode=document.getElementById('authMode').value,submit=document.getElementById('authSubmit'),msg=document.getElementById('authMessage');
+  submit.disabled=true;submit.textContent='Please wait…';msg.textContent='';
+  try{
+   let result;
+   if(mode==='signup')result=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+window.location.pathname}});
+   else result=await supabaseClient.auth.signInWithPassword({email,password});
+   if(result.error)throw result.error;
+   if(mode==='signup'&&!result.data.session){msg.textContent='Account created. Check your inbox for the confirmation link, then return here and sign in.'}
+   else{msg.textContent='Signed in. Loading your cloud workspace…';document.getElementById('authDialog').close();await syncCloudSession(result.data.session)}
+  }catch(err){msg.textContent=err.message||'Authentication failed.'}
+  finally{submit.disabled=false;submit.textContent='Continue'}
+ };
+ const {data:sessionData,error}=await supabaseClient.auth.getSession();
+ if(error){setCloudStatus('Auth error — '+error.message);return}
+ await syncCloudSession(sessionData.session);
+ supabaseClient.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>{syncCloudSession(session)},0)});
+}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function monday(){let d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);d.setHours(0,0,0,0);return d}
 function inWeek(s){return new Date(s+'T12:00:00')>=monday()&&new Date(s+'T12:00:00')<=new Date()}
@@ -35,4 +79,4 @@ importFile.onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text(
 resetBtn.onclick=()=>{if(confirm('Delete all Career OS data in this browser? Export a backup first.')){localStorage.removeItem(KEY);data=clone(seed);render()}};
 reportExport.onclick=()=>{let s=ws(),t=data.tasks.filter(x=>inWeek(x.date)),txt=['CAREER OS WEEKLY REPORT',new Date().toLocaleDateString(),'', 'Learning: '+mins(s.reduce((a,x)=>a+Number(x.duration),0)),'Sessions: '+s.length,'Tasks complete: '+t.filter(x=>x.done).length+'/'+t.length,'','SESSIONS',...s.map(x=>x.date+' | '+x.duration+' min | '+x.category+' | '+x.title+' '+x.notes),'','TASKS',...t.map(x=>(x.done?'[x] ':'[ ] ')+x.date+' | '+x.priority+' | '+x.title)].join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='career-os-weekly-report.txt';a.click();URL.revokeObjectURL(a.href)};
 function render(){overview();planner();roadmap();skills();projects();course();reports();settings()}
-todayLabel.textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toUpperCase();render();
+todayLabel.textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toUpperCase();render();initSupabase();
