@@ -1,62 +1,74 @@
 # Career OS
 
-Personal Career and Learning Management Dashboard.
+Personal career, study and portfolio operating system for a Geospatial Data Science / Earth Observation career track.
 
-## Features
-- Overview dashboard, daily tasks and focus-session logging
-- 12-month geospatial / Earth observation roadmap
-- Skills matrix and project portfolio tracker
-- TuteDude Data Science course tracker (42h 3m total)
-- Weekly activity report and export
-- Local JSON backup and import
-- Responsive layout and GitHub Pages deployment
+## Core structure
 
-## Deploy
+- **Career Main:** staged GIS, QGIS, ArcGIS Pro/Online, Python, geospatial Python, Google Earth Engine, optical/SAR remote sensing, spatial statistics, GeoAI and geospatial product skills.
+- **Career Supporting:** TuteDude Data Science course tracker, including lecture-level progress for Modules 9–27 and separate Assignment 2–7 checkboxes.
+- **12-month execution roadmap:** December 2026 to November 2027, sequenced from GIS/Python foundations to GEE, SAR, GeoAI, deployment and job readiness.
+- **Three flagship project tracks:** supervisor-guided SAR flood intelligence, Anantapur water/crop stress monitoring, and spatially validated GeoAI flood susceptibility.
+- Daily planner, focus-session logging, weekly reports, export/import backup and per-user Supabase cloud sync.
+- Daily email reminder through Supabase Cron, Edge Function and Resend. The user has received the first end-to-end daily reminder email; weekly report delivery still needs a test.
+
+## Weekly workload baseline
+
+- 1–2 hours for college assignments and academic tasks each day.
+- 60 minutes of Career Main learning/practice on five days per week.
+- 45 minutes of TuteDude on three days per week.
+- Two focused project-work blocks of about two hours each per week.
+- A 30-minute weekly review to update evidence and choose the next deliverable.
+
+Reduce optional learning time during IA/exam weeks. The college block takes priority.
+
+## Flagship portfolio sequence
+
+1. **SAR Flood Intelligence:** extend the supervisor-guided IIT Hyderabad work into a reproducible flood-extent and exposure analysis with documented validation, uncertainty and publication permissions.
+2. **Anantapur Water & Crop Stress Monitoring:** build a seasonal GEE workflow using Sentinel-2/Landsat, vegetation/water indices, rainfall context and mandal-level summaries.
+3. **GeoAI Flood Susceptibility & Exposure:** create a labelled dataset, interpretable baseline and Random Forest/XGBoost model with spatial holdout validation and transparent uncertainty.
+
+Existing Jaipur urban expansion, cyclone flood evidence and CMAM wavelet work remain supporting portfolio evidence. Do not treat every project as an active workstream.
+
+## Deployment
+
 1. Open repository **Settings → Pages**.
 2. Set source to **GitHub Actions**.
 3. Push to `main`; workflow `.github/workflows/pages.yml` deploys the static site.
-4. Site URL: https://sudevnprabhu-SNP.github.io/career-os/
+4. Site URL: https://sudevnprabhu-snp.github.io/career-os/
 
-## Current limitations
-This version now supports Supabase email/password authentication and per-user cloud snapshots in `public.career_os_data`. Browser localStorage remains as a local cache. Email reminders are not active yet.
+## Supabase data and authentication
 
-## Supabase and email integration (next phase)
-- Run `supabase/schema.sql` in the Supabase SQL Editor. This adds a dedicated JSON snapshot table and leaves the earlier normalized tables intact.
-- In Supabase **Authentication → URL Configuration**, set the Site URL to `https://sudevnprabhu-snp.github.io/career-os/` and add that URL to Redirect URLs.
-- The client uses the project URL and publishable key. The publishable key is public by design; access is constrained by the table's RLS policies.
-- Use server-side Edge Function secrets for the email provider API key. Never expose service-role/secret or email API keys in frontend code.
-- Implement scheduled daily reminders and weekly reports in the next phase.
+- The app supports Supabase email/password authentication and per-user JSON snapshots in `public.career_os_data`.
+- Browser localStorage remains a local cache.
+- Row-level security isolates each user's snapshot.
+- The frontend uses the project URL and publishable key. The publishable key is public by design; never put service-role or Secret API keys in frontend code or this public repository.
 
-## Files
-- `index.html`: app views
+## Daily reminders and weekly reports
+
+The scheduled Edge Function is `career-os-email-scheduler`. The Supabase Cron job invokes it every minute. It reads each confirmed user's snapshot settings and sends email through Resend. The delivery log `career_os_email_log` uses one row per user, reminder type and local date to prevent duplicate sends; failed deliveries can be retried.
+
+### Required configuration
+
+1. In Supabase **Settings → API Keys**, create a dedicated Secret API key named `career_os_scheduler` in the correct project.
+2. Store it in Supabase Vault using `supabase/update-scheduler-secret.sql`. Never commit the actual key.
+3. Configure Supabase Edge Function secrets:
+   - `RESEND_API_KEY`
+   - `CAREER_OS_EMAIL_FROM`
+4. In **Authentication → URL Configuration**, set the site URL to `https://sudevnprabhu-snp.github.io/career-os/` and add it to Redirect URLs.
+5. In Career OS → Settings, opt in to daily and/or weekly email reminders.
+
+The Resend test sender `onboarding@resend.dev` only sends to the email address associated with the Resend account. Use a verified sending domain for other recipients.
+
+**Security note:** a previous Secret API key was exposed in public Git history. Replacing it in a later commit does not erase it from history. Revoke the exposed key in Supabase and keep only the new dedicated scheduler key active.
+
+## Main files
+
+- `index.html`: app pages and UI structure
 - `style.css`: responsive styling
-- `app.js`: app logic, local cache and Supabase auth/cloud sync
+- `app.js`: roadmap, skills, planner, course tracker, local cache and Supabase sync
 - `supabase-config.js`: project URL and public publishable key
-- `supabase/schema.sql`: private per-user JSON snapshot table and RLS policies
+- `supabase/schema.sql`: per-user snapshot table and RLS
+- `supabase/email-reminders.sql`: cron setup
+- `supabase/functions/career-os-email-scheduler/index.ts`: scheduled email logic
 - `.github/workflows/pages.yml`: GitHub Pages deployment
-
-
-## Email reminders (Resend + Supabase Cron)
-
-The repository includes a scheduled email Edge Function. The Cron job was already created in the Supabase database.
-
-### Deploy and secure the scheduler
-
-1. In Supabase **Settings → API Keys**, create a new **Secret API key** named `career_os_scheduler`. It must be created in this exact project: `ectlwmnpivhwecfpzpbb`.
-2. Copy the new `sb_secret_...` value. Do not put it in this public repository or send it in chat.
-3. Open `supabase/update-scheduler-secret.sql` and copy its SQL into the Supabase SQL Editor. Replace the placeholder there with the new key, then run it. This updates the existing Vault entry named `career_os_scheduler_secret`; it does not create another Cron job.
-4. Open repository **Actions → Deploy Supabase Email Function → Run workflow**. The function now expects the named key `career_os_scheduler`.
-5. After the deployment succeeds and the scheduler receives successful HTTP responses, delete the previously exposed secret key from **Supabase Settings → API Keys**. A newer Git commit does not remove a credential from Git history; deleting the key revokes it.
-
-### Resend configuration
-
-1. In Supabase **Edge Functions → Secrets**, set:
-   - `RESEND_API_KEY`: your Resend sending API key
-   - `CAREER_OS_EMAIL_FROM`: `Career OS <onboarding@resend.dev>` for testing to the email address associated with your Resend account, or a sender on your verified domain
-2. Resend's test sender only delivers to the email address associated with the Resend account. Verify a custom domain in Resend to send to other recipients.
-
-### Enable reminders
-
-In Career OS → Settings, turn on the Daily email reminder and/or Weekly report toggles and set the preferred times. Initial defaults are 8:30 PM daily and Monday 6:00 PM, Asia/Kolkata. Reminders are opt-in.
-
-The scheduler checks user settings every minute, sends to the authenticated user's confirmed Supabase account email, and uses `career_os_email_log` to prevent duplicate sends for the same user and local date.
+- `.github/workflows/deploy-supabase-function.yml`: Edge Function deployment
