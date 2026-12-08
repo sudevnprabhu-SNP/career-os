@@ -36,9 +36,8 @@ async function syncCloudSession(session){
  if(row?.data&&typeof row.data==='object'){
    data={...clone(seed),...row.data};
    const mergeMissing=(saved,defaults,key)=>{const items=Array.isArray(saved)?saved:[],known=new Set(items.map(x=>String(x?.[key]??'').trim().toLowerCase()));return [...items,...defaults.filter(x=>!known.has(String(x?.[key]??'').trim().toLowerCase()))]};
-   data.skills=mergeMissing(data.skills,seed.skills,'name').map(s=>({...s,group:s.group||skillGroup(s.name)}));
-   data.projects=(data.projects||[]).map(p=>p.name==='GeoAI Flood Susceptibility'?{...p,name:'GeoAI · Flood Susceptibility & Exposure Screening',focus:'Random Forest/XGBoost · terrain · rainfall · land cover · spatial validation',next:p.next==='Define labelled data, predictors and a leakage-safe spatial validation design'?'Create a labelled training dataset, interpretable baseline, spatial holdout evaluation and transparent uncertainty/exposure outputs':p.next}:p);
-   data.projects=mergeMissing(data.projects,seed.projects,'name');
+   data.skills=mergeMissing(migrateSkills(data.skills),seed.skills,'name');
+   data.projects=mergeMissing(migrateProjects(data.projects),seed.projects,'name');
    data.courseProgress={...clone(seed.courseProgress),...(row.data.courseProgress||{})};
    localStorage.setItem(KEY,JSON.stringify(data));render();
  }else{
@@ -81,6 +80,37 @@ function skillGroup(name){
  if(/sar|snap/.test(n)) return '5 · Remote sensing & SAR';
  if(/statistics|validation|machine learning|scikit|xgboost|random forest/.test(n)) return '6 · Statistics & GeoAI';
  return '7 · Geospatial data products';
+}
+function migrateSkills(items){
+ const rename={
+  'Python':'Python foundations',
+  'NumPy & Pandas':'NumPy, Pandas & SciPy',
+  'GeoPandas & Shapely':'GeoPandas, Shapely & PyProj',
+  'Rasterio & GDAL':'Rasterio, GDAL, Xarray & rioxarray',
+  'Google Earth Engine':'Google Earth Engine · JavaScript',
+  'Sentinel-1 SAR / ESA SNAP':'Sentinel-1 SAR & ESA SNAP',
+  'Scikit-learn & XGBoost':'Scikit-learn, Random Forest & XGBoost',
+  'SQL / PostGIS':'SQL, PostGIS, COG & STAC'
+ };
+ const unique=new Map();
+ (Array.isArray(items)?items:[]).forEach(s=>{
+  const name=rename[s.name]||s.name;
+  if(!unique.has(name))unique.set(name,{...s,name,group:s.group||skillGroup(name)});
+ });
+ return [...unique.values()];
+}
+function migrateProjects(items){
+ const unique=new Map();
+ (Array.isArray(items)?items:[]).forEach(p=>{
+  let item={...p};
+  if(item.name==='GeoAI Flood Susceptibility'){
+   item.name='GeoAI · Flood Susceptibility & Exposure Screening';
+   item.focus='Random Forest/XGBoost · terrain · rainfall · land cover · spatial validation';
+   if(item.next==='Define labelled data, predictors and a leakage-safe spatial validation design')item.next='Create a labelled training dataset, interpretable baseline, spatial holdout evaluation and transparent uncertainty/exposure outputs';
+  }
+  if(!unique.has(item.name))unique.set(item.name,item);
+ });
+ return [...unique.values()];
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function monday(){let d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);d.setHours(0,0,0,0);return d}
@@ -166,5 +196,5 @@ exportBtn.onclick=exportData;exportBtn2.onclick=exportData;
 importFile.onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(!d.tasks||!d.sessions)throw 0;data={...clone(seed),...d};save();alert('Backup imported.')}catch{alert('Invalid backup file.')}e.target.value=''};
 resetBtn.onclick=()=>{if(confirm('Reset your Career OS data locally and in your signed-in cloud account? Export a backup first.')){data=clone(seed);save()}};
 reportExport.onclick=()=>{let s=ws(),t=data.tasks.filter(x=>inWeek(x.date)),txt=['CAREER OS WEEKLY REPORT',new Date().toLocaleDateString(),'', 'Learning: '+mins(s.reduce((a,x)=>a+Number(x.duration),0)),'Sessions: '+s.length,'Tasks complete: '+t.filter(x=>x.done).length+'/'+t.length,'','SESSIONS',...s.map(x=>x.date+' | '+x.duration+' min | '+x.category+' | '+x.title+' '+x.notes),'','TASKS',...t.map(x=>(x.done?'[x] ':'[ ] ')+x.date+' | '+x.priority+' | '+x.title)].join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='career-os-weekly-report.txt';a.click();URL.revokeObjectURL(a.href)};
-function render(){overview();planner();roadmap();skills();projects();course();reports();settings()}
+function render(){data.skills=migrateSkills(data.skills);data.projects=migrateProjects(data.projects);overview();planner();roadmap();skills();projects();course();reports();settings()}
 todayLabel.textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toUpperCase();render();initSupabase();
