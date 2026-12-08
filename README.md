@@ -34,3 +34,16 @@ This version now supports Supabase email/password authentication and per-user cl
 - `supabase-config.js`: project URL and public publishable key
 - `supabase/schema.sql`: private per-user JSON snapshot table and RLS policies
 - `.github/workflows/pages.yml`: GitHub Pages deployment
+
+
+## Email reminders (Resend + Supabase Cron)
+
+The repository includes a scheduled email Edge Function.
+
+1. Deploy `supabase/functions/career-os-email-scheduler/index.ts` as an Edge Function named `career-os-email-scheduler`.
+2. Set Edge Function secrets `RESEND_API_KEY` and `CAREER_OS_EMAIL_FROM`.
+3. For a first test, Resend permits `onboarding@resend.dev` only to the email address associated with the Resend account. To send to other addresses, verify a domain in Resend and use a sender on that domain.
+4. Run `supabase/email-reminders.sql` after replacing `REPLACE_WITH_SUPABASE_SECRET_KEY` with the project's Supabase **secret** API key (never use the publishable key in this SQL).
+5. Enable daily / weekly email toggles and set the preferred times under Career OS → Settings.
+
+The scheduler checks saved user preferences every minute, sends only when an email is due, and uses `career_os_email_log` to prevent duplicate sends. Recipients are the authenticated user's confirmed Supabase account email. The initial defaults in the app are 8:30 PM daily and Monday 6:00 PM, Asia/Kolkata; reminders are opt-in.
